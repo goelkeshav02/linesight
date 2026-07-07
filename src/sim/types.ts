@@ -12,6 +12,11 @@ export interface LocationConfig {
   interiorKind?: string
   /** Set on dynamically fetched places: distance from the venue center, in km. */
   distanceKm?: number
+  /** Real-world coordinates — set on dynamically fetched (OSM) places; static Square One stores share the venue's coordinate. Used by the Errand Chain Planner for travel-time estimates. */
+  lat?: number
+  lng?: number
+  /** Marks a claimed/paying business account once that concept exists — unused today. */
+  businessId?: string
   hasSeating: boolean
   chairCount: number
   /** Minutes of wait served per person in the queue — derives queue length + drain rate from wait_minutes. */

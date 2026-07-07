@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useAppStore } from '../state/store'
 import { LOCATION_BY_ID } from '../config/locations'
 import { getDemoForecast, getTypicalWaitNow } from '../lib/demoData'
-import { submitCrowdReport, subscribeNotify } from '../lib/supabase'
+import { submitCrowdReport, subscribeNotify, joinVirtualQueue, leaveVirtualQueue } from '../lib/supabase'
 import { CATEGORY_ICONS, CATEGORY_LABELS } from '../config/constants'
 import { ForecastChart } from './ForecastChart'
 import { getAlternates } from './alternates'
@@ -25,6 +25,13 @@ export function StoreDetailContent({ locationId, onSelectAlternate }: Props) {
   const live = useAppStore((s) => s.locations[locationId])
   const locations = useAppStore((s) => s.locations)
   const dynamicLocations = useAppStore((s) => s.dynamicLocations)
+  const favorites = useAppStore((s) => s.favorites)
+  const toggleFavorite = useAppStore((s) => s.toggleFavorite)
+  const activeQueuePasses = useAppStore((s) => s.activeQueuePasses)
+  const joinQueue = useAppStore((s) => s.joinQueue)
+  const leaveQueue = useAppStore((s) => s.leaveQueue)
+  const reporterScore = useAppStore((s) => s.reporterScore)
+  const incrementReporterScore = useAppStore((s) => s.incrementReporterScore)
   const [notifyMin, setNotifyMin] = useState(10)
   const [reportMin, setReportMin] = useState(10)
 
@@ -35,10 +42,24 @@ export function StoreDetailContent({ locationId, onSelectAlternate }: Props) {
   const forecast = getDemoForecast(locationId, loc.category)
   const delta = live.wait_minutes - typical
   const alternates = getAlternates(locations, locationId, dynamicLocations)
+  const isFavorite = !!favorites[locationId]
+  const inQueue = !!activeQueuePasses[locationId]
+
+  function handleSubmitReport() {
+    submitCrowdReport(locationId, reportMin)
+    incrementReporterScore()
+  }
 
   return (
     <>
       <div className="store-panel-title">
+        <button
+          className={`store-panel-favorite ${isFavorite ? 'active' : ''}`}
+          onClick={() => toggleFavorite(loc)}
+          aria-label={isFavorite ? 'Remove favorite' : 'Add favorite'}
+        >
+          {isFavorite ? '★' : '☆'}
+        </button>
         {CATEGORY_ICONS[loc.category]} {loc.name}
       </div>
       <div className="store-panel-sub">{CATEGORY_LABELS[loc.category]}</div>
@@ -83,7 +104,23 @@ export function StoreDetailContent({ locationId, onSelectAlternate }: Props) {
           )}
 
           <div className="store-panel-section-title">Best time to go</div>
-          <ForecastChart data={forecast} />
+          <ForecastChart data={forecast} liveValue={live.wait_minutes} />
+
+          <div className="store-panel-section-title">Skip the physical line</div>
+          <button
+            className={`store-panel-queue-btn ${inQueue ? 'active' : ''}`}
+            onClick={() => {
+              if (inQueue) {
+                leaveVirtualQueue(locationId)
+                leaveQueue(locationId)
+              } else {
+                joinVirtualQueue(locationId)
+                joinQueue(locationId)
+              }
+            }}
+          >
+            {inQueue ? '🎫 You\'re in line — Leave' : '🎫 Join this line remotely'}
+          </button>
 
           <div className="store-panel-section-title">Notify me when under</div>
           <div className="store-panel-stepper">
@@ -95,12 +132,14 @@ export function StoreDetailContent({ locationId, onSelectAlternate }: Props) {
             </button>
           </div>
 
-          <div className="store-panel-section-title">I'm in this line — report wait</div>
+          <div className="store-panel-section-title">
+            I'm in this line — report wait {reporterScore > 0 && <span className="reporter-score">🏅 {reporterScore} reports</span>}
+          </div>
           <div className="store-panel-stepper">
             <button onClick={() => setReportMin((m) => Math.max(0, m - 1))}>-</button>
             <span>{reportMin} min</span>
             <button onClick={() => setReportMin((m) => m + 1)}>+</button>
-            <button className="store-panel-submit" onClick={() => submitCrowdReport(locationId, reportMin)}>
+            <button className="store-panel-submit" onClick={handleSubmitReport}>
               Submit
             </button>
           </div>

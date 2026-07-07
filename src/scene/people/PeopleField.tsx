@@ -2,116 +2,123 @@ import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { LOCATIONS } from '../../config/locations'
-import {
-  AMBIENT_WALKER_COUNT,
-  PERSON_BUDGET_TOTAL,
-  PERSON_CLOTHING_PALETTE,
-  PERSON_TYPE_WEIGHTS,
-} from '../../config/constants'
+import { AMBIENT_WALKER_COUNT, PERSON_BUDGET_TOTAL, PERSON_CLOTHING_PALETTE } from '../../config/constants'
 import { PersonType } from '../../sim/types'
 import { createLocationState, LocationSimState, stepLocation } from '../../sim/queueSim'
 import { createWalkers, stepWalker, Walker } from '../../sim/walkers'
 import { scenarioMultiplier } from '../../sim/scenario'
 import { chairPosition } from '../../sim/geometry'
 import { useAppStore } from '../../state/store'
-import { buildPersonGeometry } from './personGeometry'
+import { severityColor } from '../../lib/severity'
 
-const PERSON_TYPES: PersonType[] = ['adult', 'adult_bag', 'kid', 'senior', 'parent_stroller']
+// Abstract "presence marker" crowd instead of literal humanoid figures — a queue-ticket product
+// showing tiny cartoon people reads as a toy no matter how well-lit; a soft capsule colored by
+// the same green/amber/red severity language used everywhere else reads as data, not a diorama.
+const MARKER_RADIUS = 0.17
+const MARKER_LENGTH = 0.95
+const AMBIENT_COLOR = '#7fa8a0'
+const CLOSED_COLOR = '#8a8f9a'
+const BOB_AMPLITUDE = 0.035
+const BOB_SPEED = 1.6
+
+const SCALE_BY_TYPE: Record<PersonType, number> = {
+  kid: 0.62,
+  senior: 0.93,
+  adult: 1,
+  adult_bag: 1,
+  parent_stroller: 1,
+}
+
 const PALETTE_LEN = PERSON_CLOTHING_PALETTE.length
+const CAPACITY = PERSON_BUDGET_TOTAL + AMBIENT_WALKER_COUNT + 40
 
 const _dummy = new THREE.Object3D()
 const _color = new THREE.Color()
-const _paletteColors = PERSON_CLOTHING_PALETTE.map((hex) => new THREE.Color(hex))
+const _dimColor = new THREE.Color('#5a5a5a')
+const _ambientColor = new THREE.Color(AMBIENT_COLOR)
 
 interface Instance {
   pos: THREE.Vector3
-  rotY: number
-  colorIdx: number
+  scale: number
+  color: THREE.Color
   dim: boolean
+  phase: number
 }
 
-function capacityFor(type: PersonType): number {
-  return Math.max(24, Math.ceil((PERSON_BUDGET_TOTAL + AMBIENT_WALKER_COUNT) * PERSON_TYPE_WEIGHTS[type] * 1.8))
+function buildMarkerGeometry(): THREE.BufferGeometry {
+  const geom = new THREE.CapsuleGeometry(MARKER_RADIUS, MARKER_LENGTH, 4, 10)
+  geom.translate(0, MARKER_LENGTH / 2 + MARKER_RADIUS, 0)
+  return geom
 }
 
 export function PeopleField() {
-  const meshRefs = useRef<Record<PersonType, THREE.InstancedMesh | null>>({
-    adult: null,
-    adult_bag: null,
-    kid: null,
-    senior: null,
-    parent_stroller: null,
-  })
-
-  const geometries = useMemo(() => {
-    const map = {} as Record<PersonType, THREE.BufferGeometry>
-    for (const t of PERSON_TYPES) map[t] = buildPersonGeometry(t)
-    return map
-  }, [])
+  const meshRef = useRef<THREE.InstancedMesh | null>(null)
+  const geometry = useMemo(buildMarkerGeometry, [])
 
   const locationStates = useRef<LocationSimState[]>(LOCATIONS.map((loc) => createLocationState(loc, PALETTE_LEN)))
   const walkers = useRef<Walker[]>(createWalkers(AMBIENT_WALKER_COUNT, PALETTE_LEN))
-  const buckets = useRef<Record<PersonType, Instance[]>>(
-    Object.fromEntries(PERSON_TYPES.map((t) => [t, [] as Instance[]])) as Record<PersonType, Instance[]>
-  )
+  const instances = useRef<Instance[]>([])
   const metricsAcc = useRef(0)
 
-  useFrame((_, rawDelta) => {
+  useFrame((state, rawDelta) => {
     const store = useAppStore.getState()
     const dt = Math.min(rawDelta, 0.1) * store.simSpeed
+    const t = state.clock.elapsedTime
 
-    for (const t of PERSON_TYPES) buckets.current[t].length = 0
-
+    instances.current.length = 0
     let totalInQueue = 0
 
-    for (const state of locationStates.current) {
-      const live = store.locations[state.loc.id]
+    for (const locState of locationStates.current) {
+      const live = store.locations[locState.loc.id]
       const waitMinutes = live?.wait_minutes ?? 0
       const isClosed = live?.is_closed ?? false
-      const mult = scenarioMultiplier(state.loc.category, store.scenario)
+      const mult = scenarioMultiplier(locState.loc.category, store.scenario)
 
-      stepLocation(state, {
+      stepLocation(locState, {
         dt,
         effectiveWaitMinutes: waitMinutes * mult,
         isClosed,
         paletteLength: PALETTE_LEN,
       })
 
-      const dim = store.categoryFilter !== 'all' && store.categoryFilter !== state.loc.category
-      const faceDx = -state.loc.queueDir[0]
-      const faceDz = -state.loc.queueDir[1]
-      const rotY = Math.atan2(faceDx, faceDz)
+      const dim = store.categoryFilter !== 'all' && store.categoryFilter !== locState.loc.category
+      const color = new THREE.Color(isClosed ? CLOSED_COLOR : severityColor(waitMinutes))
 
-      for (const m of state.members) {
-        buckets.current[m.type].push({ pos: m.pos, rotY, colorIdx: m.colorIdx, dim })
+      for (const m of locState.members) {
+        instances.current.push({ pos: m.pos, scale: SCALE_BY_TYPE[m.type], color, dim, phase: m.id })
       }
-      totalInQueue += state.members.length
+      totalInQueue += locState.members.length
 
-      state.seats.forEach((seat, i) => {
+      locState.seats.forEach((seat, i) => {
         if (!seat.occupied) return
-        buckets.current.adult.push({ pos: chairPosition(state.loc, i), rotY, colorIdx: seat.colorIdx, dim })
+        instances.current.push({
+          pos: chairPosition(locState.loc, i),
+          scale: 1,
+          color,
+          dim,
+          phase: i * 3.1 + locState.loc.id.length,
+        })
         totalInQueue += 1
       })
     }
 
     for (const w of walkers.current) {
-      const rotY = stepWalker(w, dt)
-      buckets.current[w.type].push({ pos: w.pos, rotY, colorIdx: w.colorIdx, dim: false })
+      stepWalker(w, dt)
+      instances.current.push({ pos: w.pos, scale: SCALE_BY_TYPE[w.type], color: _ambientColor, dim: false, phase: w.id })
     }
 
-    for (const t of PERSON_TYPES) {
-      const mesh = meshRefs.current[t]
-      if (!mesh) continue
-      const list = buckets.current[t]
-      const n = Math.min(list.length, capacityFor(t))
+    const mesh = meshRef.current
+    if (mesh) {
+      const n = Math.min(instances.current.length, CAPACITY)
       for (let i = 0; i < n; i++) {
-        const item = list[i]
+        const item = instances.current[i]
         _dummy.position.copy(item.pos)
-        _dummy.rotation.set(0, item.rotY, 0)
+        _dummy.position.y += Math.sin(t * BOB_SPEED + item.phase) * BOB_AMPLITUDE
+        _dummy.rotation.set(0, 0, 0)
+        _dummy.scale.setScalar(item.scale)
         _dummy.updateMatrix()
         mesh.setMatrixAt(i, _dummy.matrix)
-        _color.copy(_paletteColors[item.colorIdx] ?? _paletteColors[0])
-        if (item.dim) _color.multiplyScalar(0.35)
+        _color.copy(item.dim ? _dimColor : item.color)
         mesh.setColorAt(i, _color)
       }
       mesh.count = n
@@ -127,21 +134,8 @@ export function PeopleField() {
   })
 
   return (
-    <>
-      {PERSON_TYPES.map((t) => (
-        <instancedMesh
-          key={t}
-          ref={(el) => {
-            meshRefs.current[t] = el
-          }}
-          args={[geometries[t], undefined, capacityFor(t)]}
-          castShadow
-          receiveShadow
-          frustumCulled={false}
-        >
-          <meshStandardMaterial roughness={0.75} metalness={0.05} />
-        </instancedMesh>
-      ))}
-    </>
+    <instancedMesh ref={meshRef} args={[geometry, undefined, CAPACITY]} castShadow receiveShadow frustumCulled={false}>
+      <meshStandardMaterial color="#ffffff" roughness={0.5} metalness={0.1} />
+    </instancedMesh>
   )
 }

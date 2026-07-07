@@ -65,11 +65,20 @@ type — adult, adult-with-bag, kid, senior, parent-with-stroller), targeting 30
 instances at 60fps. All simulation constants (arrival/serve pacing, queue spacing, walker count,
 bloom/fog/sun tuning) live in `src/config/constants.ts`.
 
+## Coverage: Greater Toronto Area
+
+LineSight covers the whole GTA, not just one venue. On load it silently tries browser
+geolocation; if denied or unavailable it falls back to Square One with no error shown. The
+📍 picker (top of the search view) lets you switch to any of 10 GTA areas or re-request your
+location at any time — search results, distances, and the Square One-specific 10-store list +
+"Explore in 3D" button (that button only ever represents Square One's actual concourse) all key
+off wherever that resolves to.
+
 ## Real-store search (OpenStreetMap)
 
-Typing 3+ characters in the search box also queries real-world places near the venue via the
-free Photon (OpenStreetMap) geocoder — no API key required. Results show under "🌍 Real places
-nearby" with name, address, and distance. Opening one gives the full experience: a 3D interior
+Typing 3+ characters in the search box also queries real-world places near your search center via
+the free Photon (OpenStreetMap) geocoder — no API key required. Results show under "Real places
+near {area}" with name, address, and distance. Opening one gives the full experience: a 3D interior
 matched to the place's OSM category (restaurant → host stand, pharmacy → shelving, bank →
 tellers, ...), a **predicted** wait from that category's time-of-day curve (clearly badged 📊 —
 no public API provides live wait times, so tier 1 is all a brand-new place can have), the
@@ -78,6 +87,12 @@ report-wait stub that would seed its crowd tier, and faster-alternate suggestion
 The provider lives in `src/lib/places.ts` behind a small `FetchedPlace` interface — swap its
 internals for Google Places (New) later without touching the UI. A search failure returns an
 empty list and never breaks the page.
+
+## 3D assets
+
+People, furniture, and food props in both 3D views are real models from Kenney's "Mini
+Characters," "Furniture Kit," and "Food Kit" packs (kenney.nl, CC0 — free for any use, no
+attribution required). They live in `public/models/`.
 
 ## Live data — layered model
 

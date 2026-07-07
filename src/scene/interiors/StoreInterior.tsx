@@ -4,6 +4,10 @@ import { Text } from '@react-three/drei'
 import { LocationConfig } from '../../sim/types'
 import { useAppStore } from '../../state/store'
 import { miniChairPosition } from './miniGeometry'
+import { GltfProp } from './GltfProp'
+
+const FURN = '/models/furniture'
+const FOOD = '/models/food'
 
 /** Interior walls read better light — mix the brand storeColor well toward warm white. */
 function lightened(hex: string, amount = 0.72): string {
@@ -57,37 +61,23 @@ function BackWall({ color }: { color: string }) {
   )
 }
 
-function Chair({ position }: { position: [number, number, number] }) {
-  return (
-    <group position={position}>
-      <mesh position={[0, 0.22, 0]} castShadow receiveShadow>
-        <boxGeometry args={[0.4, 0.06, 0.4]} />
-        <meshStandardMaterial color="#2c2f36" roughness={0.6} />
-      </mesh>
-      <mesh position={[0, 0.5, -0.17]} castShadow>
-        <boxGeometry args={[0.4, 0.46, 0.06]} />
-        <meshStandardMaterial color="#2c2f36" roughness={0.6} />
-      </mesh>
-    </group>
-  )
+const CHAIR_SCALE = 1.8
+const TABLE_SCALE = 2.3
+const SHELF_SCALE = 2.05
+const PLANT_SCALE = 1.3
+
+function Chair({ position, rotationY = 0 }: { position: [number, number, number]; rotationY?: number }) {
+  return <GltfProp url={`${FURN}/chair.glb`} position={position} rotation={[0, rotationY, 0]} scale={CHAIR_SCALE} />
 }
 
 function ShelfUnit({ x }: { x: number }) {
   return (
-    <group position={[x, 0, -1.85]}>
-      <mesh position={[0, 0.9, 0]} castShadow receiveShadow>
-        <boxGeometry args={[0.5, 1.8, 0.4]} />
-        <meshStandardMaterial color="#5a5346" roughness={0.85} />
-      </mesh>
-      {[0.5, 1.0, 1.5].map((y, i) => (
-        <mesh key={i} position={[0, y, 0.22]} castShadow>
-          <boxGeometry args={[0.44, 0.05, 0.05]} />
-          <meshStandardMaterial color="#3a352c" roughness={0.7} />
-        </mesh>
-      ))}
+    <group position={[x, 0, -1.95]}>
+      <GltfProp url={`${FURN}/bookcaseOpen.glb`} position={[0, 0, 0]} scale={SHELF_SCALE} />
+      {/* colorful "products" resting on the shelves for retail variety */}
       {[0.55, 1.05, 1.55].flatMap((y, i) =>
-        [-0.14, 0.02, 0.15].map((x, j) => (
-          <mesh key={`${i}-${j}`} position={[x, y, 0.24]} castShadow>
+        [-0.14, 0.02, 0.15].map((px, j) => (
+          <mesh key={`${i}-${j}`} position={[px, y, 0.16]} castShadow>
             <boxGeometry args={[0.11, 0.2, 0.1]} />
             <meshStandardMaterial
               color={['#a04040', '#3f7a4f', '#c98a3b', '#3b6ea5', '#7a5c9e', '#4a8f8f'][(i * 3 + j) % 6]}
@@ -152,6 +142,7 @@ function CounterSeatingInterior({ loc }: Props) {
         const p = miniChairPosition(loc, i)
         return <Chair key={i} position={[p.x, 0, p.z]} />
       })}
+      <GltfProp url={`${FURN}/pottedPlant.glb`} position={[1.7, 0, -0.3]} scale={PLANT_SCALE} />
     </>
   )
 }
@@ -203,24 +194,18 @@ function FoodCounterInterior({ loc }: Props) {
           ))}
         </group>
       ))}
-      {/* glass pastry case */}
+      {/* glass pastry case with real pastries inside */}
       <group position={[0.85, 0, -1.2]}>
         <mesh position={[0, 1.12, 0]} castShadow>
           <boxGeometry args={[0.7, 0.34, 0.5]} />
           <meshPhysicalMaterial color="#eef4f4" transparent opacity={0.3} roughness={0.1} metalness={0.1} />
         </mesh>
-        {[-0.18, 0.04, 0.22].map((x, i) => (
-          <mesh key={i} position={[x, 1.03, 0]} castShadow>
-            <sphereGeometry args={[0.06, 8, 6]} />
-            <meshStandardMaterial color={['#c98a3b', '#a05252', '#e8ddc4'][i]} roughness={0.6} />
-          </mesh>
-        ))}
+        <GltfProp url={`${FOOD}/croissant.glb`} position={[-0.2, 0.98, 0.02]} scale={1.4} />
+        <GltfProp url={`${FOOD}/donut.glb`} position={[0.02, 0.98, -0.05]} scale={1.4} />
+        <GltfProp url={`${FOOD}/muffin.glb`} position={[0.24, 0.98, 0.04]} scale={1.4} />
       </group>
       {[-0.7, 0].map((x, i) => (
-        <mesh key={i} position={[x, 0.98, -1.2]} castShadow>
-          <cylinderGeometry args={[0.08, 0.09, 0.16, 10]} />
-          <meshStandardMaterial color="#f4efe4" roughness={0.4} />
-        </mesh>
+        <GltfProp key={i} url={`${FOOD}/cup-coffee.glb`} position={[x, 0.98, -1.2]} scale={1.3} />
       ))}
     </>
   )
@@ -321,7 +306,7 @@ function HostStandInterior({ loc }: Props) {
         <boxGeometry args={[0.5, 1.1, 0.4]} />
         <meshStandardMaterial color="#6a5442" roughness={0.6} />
       </mesh>
-      {/* pendant lights over the tables */}
+      {/* pendant lights + real tables and chairs */}
       {[-0.6, 0.7].map((x, i) => (
         <group key={i} position={[x, 0, -1.8]}>
           <mesh position={[0, 2.3, 0]}>
@@ -336,23 +321,16 @@ function HostStandInterior({ loc }: Props) {
             <sphereGeometry args={[0.04, 8, 6]} />
             <meshStandardMaterial color="#ffe6b0" emissive="#ffd98a" emissiveIntensity={2} toneMapped={false} />
           </mesh>
-          <mesh position={[0, 0.4, 0]} castShadow receiveShadow>
-            <cylinderGeometry args={[0.32, 0.32, 0.04, 14]} />
-            <meshStandardMaterial color="#7a5f48" roughness={0.5} />
-          </mesh>
-          <mesh position={[0, 0.2, 0]} castShadow>
-            <cylinderGeometry args={[0.04, 0.04, 0.4, 6]} />
-            <meshStandardMaterial color="#2c2f36" roughness={0.6} />
-          </mesh>
-          {/* place settings */}
-          {[-0.12, 0.12].map((px, j) => (
-            <mesh key={j} position={[px, 0.43, j === 0 ? 0.1 : -0.1]}>
-              <cylinderGeometry args={[0.06, 0.06, 0.012, 10]} />
-              <meshStandardMaterial color="#f4efe4" roughness={0.3} />
-            </mesh>
+          <GltfProp url={`${FURN}/table.glb`} position={[0, 0, 0]} scale={TABLE_SCALE} />
+          {[
+            [0, 0, 0.45, Math.PI],
+            [0, 0, -0.45, 0],
+          ].map(([px, , pz, rot], j) => (
+            <Chair key={j} position={[px, 0, pz]} rotationY={rot} />
           ))}
         </group>
       ))}
+      <GltfProp url={`${FURN}/pottedPlant.glb`} position={[1.5, 0, -0.5]} scale={PLANT_SCALE} />
     </>
   )
 }

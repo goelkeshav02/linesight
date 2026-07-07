@@ -1,5 +1,5 @@
 import { Category, LocationConfig } from '../sim/types'
-import { VENUE_LAT, VENUE_LNG } from '../config/constants'
+import { GTA_BBOX } from '../config/gtaAreas'
 
 // Free OSM geocoding search (photon.komoot.io) — no API key, CORS-enabled.
 // Swap this module's internals for Google Places later; the FetchedPlace shape is the contract.
@@ -63,7 +63,7 @@ function mapTags(key: string, value: string): TagMapping {
   )
 }
 
-function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const toRad = (d: number) => (d * Math.PI) / 180
   const dLat = toRad(lat2 - lat1)
   const dLng = toRad(lng2 - lng1)
@@ -72,10 +72,20 @@ function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): nu
   return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
 }
 
-/** Searches real-world places near the venue via OSM. Returns [] on any failure — never throws. */
-export async function searchPlaces(query: string, signal?: AbortSignal): Promise<FetchedPlace[]> {
+/** Searches real-world places near `center` via OSM. Returns [] on any failure — never throws. */
+export async function searchPlaces(
+  query: string,
+  center: { lat: number; lng: number },
+  signal?: AbortSignal
+): Promise<FetchedPlace[]> {
   try {
-    const url = `${PHOTON_URL}?q=${encodeURIComponent(query)}&lat=${VENUE_LAT}&lon=${VENUE_LNG}&limit=${RESULT_LIMIT}&lang=en`
+    // countrycode is a hard filter (never returns results outside Canada); bbox hard-clips to
+    // the GTA specifically; location_bias_scale near 0 makes proximity dominate over a place's
+    // global "prominence" (Photon's default otherwise happily ranks a famous same-name chain
+    // location on the other side of the world above the actual nearest match).
+    const url =
+      `${PHOTON_URL}?q=${encodeURIComponent(query)}&lat=${center.lat}&lon=${center.lng}` +
+      `&limit=${RESULT_LIMIT}&lang=en&countrycode=ca&bbox=${GTA_BBOX}&location_bias_scale=0.2`
     const res = await fetch(url, { signal })
     if (!res.ok) return []
     const data = (await res.json()) as {
@@ -107,7 +117,7 @@ export async function searchPlaces(query: string, signal?: AbortSignal): Promise
         address: addressParts.join(' ') || (typeof p.state === 'string' ? p.state : ''),
         lat,
         lng,
-        distanceKm: Math.round(haversineKm(VENUE_LAT, VENUE_LNG, lat, lng) * 10) / 10,
+        distanceKm: Math.round(haversineKm(center.lat, center.lng, lat, lng) * 10) / 10,
       })
     }
     return places
@@ -140,6 +150,8 @@ export function placeToLocationConfig(place: FetchedPlace): LocationConfig {
     category: place.category,
     interiorKind: place.interiorKind,
     distanceKm: place.distanceKm,
+    lat: place.lat,
+    lng: place.lng,
     hasSeating: sim.chairCount > 0,
     chairCount: sim.chairCount,
     minutesPerPerson: sim.minutesPerPerson,

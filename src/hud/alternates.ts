@@ -5,6 +5,8 @@ import { LocationConfig, LocationLiveData } from '../sim/types'
 export interface Alternate {
   loc: LocationConfig
   wait: number
+  /** Reserved for a future paid placement tier — always undefined today, no sponsored ranking logic exists yet. */
+  sponsored?: boolean
 }
 
 /**

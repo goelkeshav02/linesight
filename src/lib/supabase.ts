@@ -65,3 +65,13 @@ export async function submitCrowdReport(locationId: string, minutes: number): Pr
 export async function subscribeNotify(locationId: string, thresholdMinutes: number): Promise<void> {
   console.log('[stub] subscribeNotify', { locationId, thresholdMinutes, at: new Date().toISOString() })
 }
+
+/** STUB — logs the intended virtual queue join. Wire to a `queue_passes` table + push once a backend exists. */
+export async function joinVirtualQueue(locationId: string): Promise<void> {
+  console.log('[stub] joinVirtualQueue', { locationId, at: new Date().toISOString() })
+}
+
+/** STUB — logs the intended virtual queue departure. */
+export async function leaveVirtualQueue(locationId: string): Promise<void> {
+  console.log('[stub] leaveVirtualQueue', { locationId, at: new Date().toISOString() })
+}

@@ -2,11 +2,19 @@ import { Category } from '../sim/types'
 
 // ─── All tunable simulation / visual constants live here for easy demo tuning ───
 
-// Venue
+// Venue — Square One is the one physical location with a hand-built concourse + static store list.
+// Everything else in the GTA is served by live search (src/lib/places.ts), not a hardcoded venue.
 export const VENUE_NAME = 'Square One District'
 export const VENUE_CITY = 'Mississauga, Ontario'
 export const VENUE_LAT = 43.593
 export const VENUE_LNG = -79.6441
+
+// Within this distance of Square One, the app offers "Explore in 3D" for the full concourse twin.
+export const VENUE_PROXIMITY_KM = 20
+
+// Assumed average urban travel speed (driving, with intersections/traffic) for the Errand Chain
+// Planner's between-stop time estimate — deliberately conservative rather than highway speed.
+export const AVG_TRAVEL_SPEED_KMH = 28
 
 // Concourse geometry
 export const CONCOURSE_LENGTH = 100 // x extent, storefronts placed within +-45

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { Suspense, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import { Bloom, EffectComposer } from '@react-three/postprocessing'
@@ -79,9 +79,11 @@ function MiniSceneContents({ loc, onCount }: { loc: LocationConfig; onCount: (n:
         </mesh>
       ))}
 
-      <StoreInterior loc={loc} />
+      <Suspense fallback={null}>
+        <StoreInterior loc={loc} />
+        <MiniQueuePeople loc={loc} onCount={onCount} />
+      </Suspense>
       <QueueZoneFloor loc={loc} />
-      <MiniQueuePeople loc={loc} onCount={onCount} />
 
       <EffectComposer multisampling={0}>
         <Bloom intensity={0.35} luminanceThreshold={0.8} radius={0.5} mipmapBlur />

@@ -86,6 +86,85 @@ button {
   border-color: var(--teal);
 }
 
+.area-picker {
+  position: relative;
+  max-width: 640px;
+  margin: 12px auto 0;
+}
+
+.area-picker-btn {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.area-picker-caret {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.area-picker-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 24;
+}
+
+.area-picker-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 25;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 6px;
+  min-width: 240px;
+  box-shadow: 0 8px 30px rgba(34, 48, 43, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.area-picker-item {
+  background: transparent;
+  border: none;
+  color: var(--ink);
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.area-picker-item:hover:not(:disabled) {
+  background: var(--porcelain);
+}
+
+.area-picker-item:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.area-picker-locate {
+  color: var(--teal);
+  font-weight: 600;
+}
+
+.area-picker-divider {
+  height: 1px;
+  background: var(--line);
+  margin: 4px 2px;
+}
+
 /* "Now serving" strip — the departure-board moment, kept small */
 .search-metrics {
   max-width: 640px;
@@ -740,6 +819,298 @@ div.store-panel:not(.detail-modal) {
 .sim-speed {
   display: flex;
   gap: 2px;
+}
+
+/* ─── Favorites ─── */
+
+.store-card-favorite {
+  align-self: center;
+  background: transparent;
+  border: none;
+  color: var(--line);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 4px 0 14px;
+}
+
+.store-card-favorite.active {
+  color: var(--amb);
+}
+
+.store-panel-favorite {
+  background: transparent;
+  border: none;
+  color: var(--line);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  vertical-align: -2px;
+  margin-right: 2px;
+}
+
+.store-panel-favorite.active {
+  color: var(--amb);
+}
+
+/* ─── Forecast chart live marker ─── */
+
+.forecast-live-marker {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, 50%);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--teal);
+  border: 2px solid var(--paper);
+  box-shadow: 0 0 0 1px var(--teal);
+}
+
+.forecast-bar-col {
+  position: relative;
+}
+
+/* ─── Virtual queue pass ─── */
+
+.store-panel-queue-btn {
+  width: 100%;
+  background: var(--porcelain);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: var(--font-body);
+  cursor: pointer;
+  text-align: center;
+}
+
+.store-panel-queue-btn.active {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: var(--paper);
+}
+
+.reporter-score {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--teal);
+  margin-left: 8px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.queue-pass-badge {
+  position: relative;
+}
+
+.queue-pass-btn {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+}
+
+.queue-pass-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 25;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 6px;
+  min-width: 240px;
+  box-shadow: 0 8px 30px rgba(34, 48, 43, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.queue-pass-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.queue-pass-item-name {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  color: var(--ink);
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.queue-pass-item-name:hover {
+  background: var(--porcelain);
+}
+
+.queue-pass-item-wait {
+  font-family: var(--font-mono);
+  color: var(--teal);
+  font-weight: 700;
+}
+
+.queue-pass-item-leave {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  border-radius: 8px;
+  padding: 6px 9px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+/* ─── Search header actions ─── */
+
+.search-header-actions {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* ─── Errand Chain Planner ─── */
+
+.errand-planner {
+  max-width: 460px;
+}
+
+.errand-search-input {
+  margin: 10px 0 0;
+}
+
+.errand-add-results {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 6px;
+  max-height: 160px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 4px;
+}
+
+.errand-add-item {
+  background: transparent;
+  border: none;
+  color: var(--ink);
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.errand-add-item:hover {
+  background: var(--porcelain);
+}
+
+.errand-clear {
+  float: right;
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+.errand-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.errand-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--porcelain);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 5px 6px 5px 12px;
+  font-size: 12px;
+}
+
+.errand-chip button {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px;
+}
+
+.errand-route {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.errand-route-stop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--porcelain);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.errand-route-num {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--teal);
+  font-size: 13px;
+  width: 18px;
+}
+
+.errand-route-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.errand-route-name {
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.errand-route-detail {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.errand-route-cumulative {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--teal);
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {
